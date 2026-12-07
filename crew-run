@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    echo 'Usage: crew-run --mem SIZE [--swap SIZE] [--name NAME] -- COMMAND [ARGS...]'
+}
+
+die() {
+    printf 'crew-run: %s\n' "$*" >&2
+    usage >&2
+    exit 2
+}
+
+mem=
+swap=0
+name=job
+while (( $# )); do
+    case $1 in
+        --mem|--swap|--name)
+            (( $# >= 2 )) || die "$1 needs a value"
+            case $1 in
+                --mem) mem=$2 ;;
+                --swap) swap=$2 ;;
+                --name) name=$2 ;;
+            esac
+            shift 2 ;;
+        -h|--help) usage; exit 0 ;;
+        --) shift; break ;;
+        *) die "unexpected argument: $1" ;;
+    esac
+done
+
+size='^[1-9][0-9]{0,5}[KMGT]?$'
+[[ $mem =~ $size ]] || die '--mem requires positive bytes or a size such as 512M'
+[[ $swap == 0 || $swap =~ $size ]] || die '--swap requires zero or a positive size'
+[[ $name =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$ ]] || die 'invalid job name'
+(( $# )) || die 'missing command'
+
+exec systemd-run --user --quiet --collect --pipe --wait --same-dir \
+    --unit="crew-run-$name-$$-$RANDOM" \
+    --property=MemoryAccounting=yes --property=MemoryMax="$mem" \
+    --property=MemorySwapMax="$swap" --property=CPUWeight=20 \
+    --property=IOWeight=20 --setenv=PATH="$PATH" -- "$@"
