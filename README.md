@@ -1,5 +1,7 @@
 # crew-run
 
+[![CI](https://github.com/goblinworkbench/crew-run/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/goblinworkbench/crew-run/actions/workflows/test.yml)
+
 Run a command in a transient systemd user service with its own memory and
 swap caps. Use it for builds, conversions, and other jobs that can grow
 large enough to crowd out your other work.
